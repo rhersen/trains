@@ -44,6 +44,13 @@
 <div>Södergående</div>
 <Direction branches={south} lines={2} />
 
+{#if data.performance}
+	<footer class="performance">
+		Load: {data.performance.totalMs} ms (fetch: {data.performance.fetchMs} ms, parse: {data
+			.performance.parseMs} ms)
+	</footer>
+{/if}
+
 <style>
 	div {
 		text-align: center;
@@ -53,5 +60,13 @@
 
 	div:not(:first-child) {
 		margin-top: 1em;
+	}
+
+	.performance {
+		margin-top: 1.5em;
+		text-align: center;
+		font-family: Arial, sans-serif;
+		font-size: 0.75em;
+		color: #666;
 	}
 </style>

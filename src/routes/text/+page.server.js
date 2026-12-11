@@ -3,15 +3,24 @@ import { formatISO, sub } from 'date-fns';
 
 // noinspection JSUnusedGlobalSymbols
 export const load = async ({ params }) => {
-	const { TrainAnnouncement, INFO } = await fetchAnnouncements(params);
+	const loadStart = performance.now();
+	const {
+		announcements: { TrainAnnouncement, INFO },
+		fetchMs,
+		parseMs
+	} = await fetchAnnouncements(params);
+	const totalMs = roundMs(performance.now() - loadStart);
+
 	return {
 		sseUrl: INFO?.SSEURL,
-		TrainAnnouncement
+		TrainAnnouncement,
+		performance: { totalMs, fetchMs, parseMs }
 	};
 };
 
 async function fetchAnnouncements() {
 	console.time('fetch-text');
+	const fetchStart = performance.now();
 	const r = await fetch('https://api.trafikinfo.trafikverket.se/v2/data.json', {
 		method: 'POST',
 		body: getBody(),
@@ -20,15 +29,22 @@ async function fetchAnnouncements() {
 			Accept: 'application/json'
 		}
 	});
+	const fetchMs = roundMs(performance.now() - fetchStart);
 	console.timeEnd('fetch-text');
 	if (!r.ok) {
 		console.log(await r.text());
 		throw error(r.status, r.statusText);
 	}
 
+	const parseStart = performance.now();
 	const { RESPONSE } = await r.json();
+	const parseMs = roundMs(performance.now() - parseStart);
 	const [announcements] = RESPONSE.RESULT;
-	return announcements;
+	return { announcements, fetchMs, parseMs };
+}
+
+function roundMs(ms) {
+	return Math.round(ms * 100) / 100;
 }
 
 function getBody() {
